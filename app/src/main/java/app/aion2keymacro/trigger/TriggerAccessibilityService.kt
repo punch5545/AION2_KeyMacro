@@ -5,6 +5,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.util.Log
@@ -13,6 +15,7 @@ import android.view.accessibility.AccessibilityEvent
 import app.aion2keymacro.data.Macro
 import app.aion2keymacro.data.MacroStore
 import app.aion2keymacro.data.TriggerType
+import app.aion2keymacro.inject.KeyInjectionEngine
 import app.aion2keymacro.inject.MacroRuntime
 
 /**
@@ -30,6 +33,18 @@ class TriggerAccessibilityService : AccessibilityService() {
 
     private var lastEmergencyTapAt = 0L
 
+    private val main = Handler(Looper.getMainLooper())
+
+    private var floatingTrigger: FloatingTriggerOverlay? = null
+    private var statusIndicator: StatusIndicatorOverlay? = null
+
+    private val storeListener = MacroStore.Listener { main.post { syncOverlays() } }
+
+    private val engineStateListener: (KeyInjectionEngine.State) -> Unit = { state ->
+        floatingTrigger?.updateRunningState(state)
+        statusIndicator?.update(state)
+    }
+
     private val screenOffReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == Intent.ACTION_SCREEN_OFF) {
@@ -45,25 +60,74 @@ class TriggerAccessibilityService : AccessibilityService() {
         instance = this
         MacroRuntime.init(this)
         registerReceiver(screenOffReceiver, IntentFilter(Intent.ACTION_SCREEN_OFF))
+
+        floatingTrigger = FloatingTriggerOverlay(this)
+        statusIndicator = StatusIndicatorOverlay(this)
+        MacroStore.get(this).addListener(storeListener)
+        MacroRuntime.addStateListener(engineStateListener)
+        syncOverlays()
+
         Log.i(TAG, "accessibility service connected")
     }
 
     override fun onUnbind(intent: Intent?): Boolean {
         // Losing the trigger source must never leave a key held.
         MacroRuntime.stop()
-        runCatching { unregisterReceiver(screenOffReceiver) }
-        instance = null
+        teardown()
         Log.i(TAG, "accessibility service unbound")
         return super.onUnbind(intent)
     }
 
     override fun onDestroy() {
         MacroRuntime.stop()
-        instance = null
+        teardown()
         super.onDestroy()
     }
 
-    override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
+    private fun teardown() {
+        runCatching { unregisterReceiver(screenOffReceiver) }
+        MacroStore.get(this).removeListener(storeListener)
+        MacroRuntime.removeStateListener(engineStateListener)
+        floatingTrigger?.hide()
+        statusIndicator?.hide()
+        floatingTrigger = null
+        statusIndicator = null
+        instance = null
+    }
+
+    /**
+     * The only event type this service subscribes to. Used as a cheap re-sync point: Shizuku can
+     * become ready (or die) without the store changing, and a window switch is the moment the
+     * overlays' correctness starts to matter again.
+     */
+    override fun onAccessibilityEvent(event: AccessibilityEvent?) {
+        if (event?.eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) syncOverlays()
+    }
+
+    /**
+     * Shows the floating trigger only when it is actually usable — armed, selected as the active
+     * macro's trigger, and backed by a working Shizuku connection. A button that silently does
+     * nothing is worse than no button.
+     */
+    private fun syncOverlays() {
+        val store = MacroStore.get(this)
+        val macro = store.activeMacro()
+
+        val wantTrigger = store.enabled &&
+            macro?.triggerType == TriggerType.FLOATING_BUTTON &&
+            MacroRuntime.canRun()
+        val wantIndicator = store.enabled
+
+        floatingTrigger?.let { if (wantTrigger) it.show() else if (it.isShowing) it.hide() }
+        statusIndicator?.let {
+            if (wantIndicator) {
+                it.show()
+                it.update(MacroRuntime.engine.state)
+            } else if (it.isShowing) {
+                it.hide()
+            }
+        }
+    }
 
     override fun onInterrupt() {
         MacroRuntime.stop()

@@ -104,12 +104,34 @@ object ShizukuInjector : KeyInjector {
         else -> Status.READY
     }
 
-    private fun isShizukuInstalled(context: Context): Boolean = try {
-        context.packageManager.getPackageInfo(SHIZUKU_PACKAGE, 0)
-        true
-    } catch (e: PackageManager.NameNotFoundException) {
-        false
+    @Volatile
+    private var shizukuInstalled: Boolean? = null
+
+    /**
+     * Cached: this is a package-manager binder round-trip, and [status] is polled from the UI.
+     * A false result is not cached, so installing Shizuku while the app is open is picked up.
+     */
+    private fun isShizukuInstalled(context: Context): Boolean {
+        shizukuInstalled?.let { if (it) return true }
+        return try {
+            context.packageManager.getPackageInfo(SHIZUKU_PACKAGE, 0)
+            shizukuInstalled = true
+            true
+        } catch (e: PackageManager.NameNotFoundException) {
+            shizukuInstalled = false
+            false
+        }
     }
+
+    /**
+     * Lightweight readiness probe for the key-event hot path.
+     *
+     * Deliberately skips the package-manager lookup [status] does: this runs on the
+     * AccessibilityService's main thread for every volume key event while the macro is armed, and
+     * "installed but not running" is indistinguishable from "not installed" for the purpose of
+     * deciding whether to consume a key.
+     */
+    fun isUsable(): Boolean = pingSafely() && hasPermission()
 
     /** [Shizuku.pingBinder] throws if the binder was never received; treat that as "not running". */
     private fun pingSafely(): Boolean = try {

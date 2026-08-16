@@ -61,6 +61,20 @@ class MacroStore private constructor(context: Context) {
             notifyChanged()
         }
 
+    /**
+     * Last position of the floating trigger, in window-manager coordinates.
+     *
+     * Written on every drag release, so it uses `apply` and does not notify listeners — nudging the
+     * button must not trigger a dashboard rebuild.
+     */
+    var floatingX: Int
+        get() = prefs.getInt(KEY_FLOATING_X, 0)
+        set(value) = prefs.edit().putInt(KEY_FLOATING_X, value).apply()
+
+    var floatingY: Int
+        get() = prefs.getInt(KEY_FLOATING_Y, 300)
+        set(value) = prefs.edit().putInt(KEY_FLOATING_Y, value).apply()
+
     // -----------------------------------------------------------------------------------------
     // Macros
     // -----------------------------------------------------------------------------------------
@@ -147,6 +161,8 @@ class MacroStore private constructor(context: Context) {
         private const val KEY_MACROS = "macros"
         private const val KEY_ACTIVE_ID = "active_macro_id"
         private const val KEY_ENABLED = "enabled"
+        private const val KEY_FLOATING_X = "floating_x"
+        private const val KEY_FLOATING_Y = "floating_y"
 
         @Volatile
         private var instance: MacroStore? = null

@@ -14,6 +14,7 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import app.aion2keymacro.data.Keymap
 import app.aion2keymacro.data.LoopMode
@@ -55,6 +56,7 @@ class MainActivity : AppCompatActivity() {
     private var editingMacro: Macro? = null
     private var editingSteps = mutableListOf<MacroStep>()
     private var stepAdapter: StepAdapter? = null
+    private var stepTouchHelper: ItemTouchHelper? = null
 
     private var editorBackCallback: OnBackPressedCallback? = null
 
@@ -347,7 +349,10 @@ class MainActivity : AppCompatActivity() {
         val adapter = StepAdapter(editingSteps) { /* edits are collected on save */ }
         stepAdapter = adapter
         binding.stepList.adapter = adapter
-        StepAdapter.attachDragReorder(binding.stepList, adapter)
+        // Detach the previous helper first: attachToRecyclerView installs an item-touch listener,
+        // and re-opening the editor would otherwise stack one per open.
+        stepTouchHelper?.attachToRecyclerView(null)
+        stepTouchHelper = StepAdapter.attachDragReorder(binding.stepList, adapter)
 
         syncTriggerKeyVisibility()
         binding.dashboardPanel.visibility = View.GONE
@@ -358,6 +363,8 @@ class MainActivity : AppCompatActivity() {
     private fun closeEditor() {
         editingMacro = null
         stepAdapter = null
+        stepTouchHelper?.attachToRecyclerView(null)
+        stepTouchHelper = null
         binding.stepList.adapter = null
         binding.editorPanel.visibility = View.GONE
         binding.dashboardPanel.visibility = View.VISIBLE

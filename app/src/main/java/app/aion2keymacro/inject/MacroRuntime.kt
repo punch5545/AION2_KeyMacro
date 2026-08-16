@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import android.widget.Toast
+import app.aion2keymacro.data.LoopMode
 import app.aion2keymacro.data.Macro
 import app.aion2keymacro.data.MacroStore
 import rikka.shizuku.Shizuku
@@ -94,9 +95,7 @@ object MacroRuntime {
      * normally instead of swallowing them into a no-op.
      */
     fun canRun(): Boolean =
-        initialized &&
-            MacroStore.get(appContext).enabled &&
-            ShizukuInjector.status(appContext) == ShizukuInjector.Status.READY
+        initialized && MacroStore.get(appContext).enabled && ShizukuInjector.isUsable()
 
     fun onTriggerDown(macro: Macro) {
         if (!canRun()) return
@@ -111,7 +110,7 @@ object MacroRuntime {
 
     /** Runs the macro once, ignoring its loop mode. Used by the editor's live-test button. */
     fun testOnce(macro: Macro): Boolean =
-        engine.start(macro.copy(loopMode = app.aion2keymacro.data.LoopMode.ONCE))
+        engine.start(macro.copy(loopMode = LoopMode.ONCE))
 
     fun stop() {
         if (initialized) engine.stop()

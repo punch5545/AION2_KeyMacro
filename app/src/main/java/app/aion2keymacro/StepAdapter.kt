@@ -57,14 +57,25 @@ class StepAdapter(
 
         binding.stepIndex.text = (position + 1).toString()
 
+        // Spinner delivers its first selection callback during a layout pass, so both handlers
+        // ignore no-op selections and defer any structural notify off the layout.
         bindSpinner(binding.spStepType, step.type.ordinal) { index ->
-            update(holder) { it.copy(type = StepType.entries[index]) }
-            // The visible fields depend on the type, so redraw this row.
-            notifyItemChanged(holder.bindingAdapterPosition)
+            val current = currentStep(holder) ?: return@bindSpinner
+            val newType = StepType.entries[index]
+            if (current.type == newType) return@bindSpinner
+            update(holder) { it.copy(type = newType) }
+            // Which fields are visible depends on the type, so redraw this row.
+            binding.root.post {
+                val position = holder.bindingAdapterPosition
+                if (position != RecyclerView.NO_POSITION) notifyItemChanged(position)
+            }
         }
 
         bindSpinner(binding.spStepKey, Keymap.indexOf(step.keyCode)) { index ->
-            update(holder) { it.copy(keyCode = Keymap.all[index].keyCode) }
+            val current = currentStep(holder) ?: return@bindSpinner
+            val newKeyCode = Keymap.all[index].keyCode
+            if (current.keyCode == newKeyCode) return@bindSpinner
+            update(holder) { it.copy(keyCode = newKeyCode) }
         }
 
         val showKey = step.type != StepType.DELAY
@@ -109,6 +120,9 @@ class StepAdapter(
             false
         }
     }
+
+    private fun currentStep(holder: StepViewHolder): MacroStep? =
+        steps.getOrNull(holder.bindingAdapterPosition)
 
     private inline fun update(holder: StepViewHolder, transform: (MacroStep) -> MacroStep) {
         val index = holder.bindingAdapterPosition
