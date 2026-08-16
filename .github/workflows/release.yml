@@ -1,0 +1,122 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag to create (e.g. v0.1.0)'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: version
+        run: |
+          TAG="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          # versionName is the tag without its leading "v"; versionCode just has to increase.
+          echo "name=${TAG#v}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Install Android SDK packages
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            "platforms;android-35" "build-tools;35.0.0"
+
+      # Optional. With no KEYSTORE_BASE64 secret the release build falls back to the debug key,
+      # which is installable but not stable across runs (see the note in the release body).
+      - name: Decode signing keystore
+        id: keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            echo "file=$RUNNER_TEMP/release.jks" >> "$GITHUB_OUTPUT"
+            echo "signed=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "file=" >> "$GITHUB_OUTPUT"
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No KEYSTORE_BASE64 secret; the release APK will use the debug key."
+          fi
+
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest --no-daemon
+
+      - name: Assemble release APK
+        env:
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ github.run_number }}
+          KEYSTORE_FILE: ${{ steps.keystore.outputs.file }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --no-daemon
+
+      - name: Stage APK
+        id: apk
+        run: |
+          SRC=app/build/outputs/apk/release/app-release.apk
+          test -f "$SRC" || { echo "release APK not found"; ls -R app/build/outputs/apk; exit 1; }
+          DEST="aion2-keymacro-${{ steps.version.outputs.tag }}.apk"
+          cp "$SRC" "$DEST"
+          echo "path=$DEST" >> "$GITHUB_OUTPUT"
+
+      - name: Write release notes
+        run: |
+          cat > release-notes.md <<'NOTES'
+          AION2 KeyMacro — Shizuku 기반 키보드 입력 매크로.
+
+          ## 설치
+
+          1. 아래 `.apk` 를 받아 설치합니다 (출처를 알 수 없는 앱 설치 허용 필요).
+          2. **Shizuku** 를 설치하고 활성화합니다 — [GitHub 릴리스](https://github.com/RikkaApps/Shizuku/releases/latest) · [Google Play](https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api) · [설정 가이드](https://shizuku.rikka.app/guide/setup/)
+             무선 디버깅으로 활성화하는 방식이며, **재부팅할 때마다 다시 활성화**해야 합니다.
+          3. 앱에서 Shizuku 권한을 허용하고, 접근성 설정에서 `AION2 KeyMacro` 서비스를 켭니다.
+          4. 대시보드의 **매크로 사용** 스위치를 켭니다.
+
+          ## 먼저 확인하세요 (M1 게이트)
+
+          AION2 의 **키 설정(키 바인딩) 화면**을 연 상태에서 `KEYCODE_1 한 번 주입` 을 눌러,
+          게임이 하드웨어 키보드처럼 인식하는지 확인하세요. 인식되지 않으면 게임이 가상 입력을
+          필터링하는 것이며 루팅 없이는 우회 방법이 없습니다.
+
+          자세한 내용과 실기기 체크리스트는 README 를 참고하세요.
+          NOTES
+
+          if [ "${{ steps.keystore.outputs.signed }}" != "true" ]; then
+            cat >> release-notes.md <<'NOTES'
+
+          > **서명 안내**: 이 APK 는 릴리스 키스토어 시크릿이 설정되지 않아 디버그 키로 서명되었습니다.
+          > 디버그 키는 빌드마다 새로 생성되므로 **이전 버전 위에 덮어쓰기 설치가 되지 않습니다**
+          > (기존 앱을 삭제한 뒤 설치하세요). 안정적인 업데이트가 필요하면 README 의
+          > "릴리스 서명" 절을 따라 저장소 시크릿을 등록하세요.
+          NOTES
+          fi
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ steps.version.outputs.tag }}" \
+            "${{ steps.apk.outputs.path }}" \
+            --title "AION2 KeyMacro ${{ steps.version.outputs.tag }}" \
+            --notes-file release-notes.md \
+            --target "${{ github.sha }}"

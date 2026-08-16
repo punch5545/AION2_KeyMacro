@@ -1,6 +1,7 @@
 package app.aion2keymacro
 
 import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import android.provider.Settings
 import android.view.InputDevice
@@ -130,7 +131,6 @@ class MainActivity : AppCompatActivity() {
     // ===========================================================================================
 
     private fun setUpDashboard() {
-        binding.btnRequestPermission.setOnClickListener { ShizukuInjector.requestPermission() }
         binding.btnRefresh.setOnClickListener { refreshDashboard() }
 
         binding.btnAccessibilitySettings.setOnClickListener {
@@ -178,8 +178,20 @@ class MainActivity : AppCompatActivity() {
         }
         binding.shizukuStatus.text = text
         binding.shizukuStatus.setTextColor(getColor(color))
-        binding.btnRequestPermission.isEnabled =
-            status == ShizukuInjector.Status.PERMISSION_REQUIRED
+
+        // With Shizuku missing entirely, a "권한 요청" button can do nothing useful — send the user
+        // to the download page instead.
+        if (status == ShizukuInjector.Status.NOT_INSTALLED) {
+            binding.btnRequestPermission.setText(R.string.shizuku_install)
+            binding.btnRequestPermission.isEnabled = true
+            binding.btnRequestPermission.setOnClickListener { openUrl(SHIZUKU_DOWNLOAD_URL) }
+        } else {
+            binding.btnRequestPermission.setText(R.string.shizuku_request_permission)
+            binding.btnRequestPermission.isEnabled =
+                status == ShizukuInjector.Status.PERMISSION_REQUIRED
+            binding.btnRequestPermission.setOnClickListener { ShizukuInjector.requestPermission() }
+        }
+
         binding.btnInjectTest.isEnabled = status == ShizukuInjector.Status.READY
         binding.btnTestActiveMacro.isEnabled = status == ShizukuInjector.Status.READY
     }
@@ -434,6 +446,13 @@ class MainActivity : AppCompatActivity() {
         Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
     }
 
+    private fun openUrl(url: String) {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+        // No browser is unlikely but not impossible; a crash here would be absurd.
+        runCatching { startActivity(intent) }
+            .onFailure { toast("브라우저를 열 수 없습니다: $url") }
+    }
+
     private fun log(message: String) {
         runOnUiThread {
             val stamp = SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())
@@ -446,5 +465,7 @@ class MainActivity : AppCompatActivity() {
     private companion object {
         /** SeekBar granularity for the loop gap: 0..2000ms in 10ms notches. */
         const val LOOP_GAP_STEP_MS = 10L
+
+        const val SHIZUKU_DOWNLOAD_URL = "https://shizuku.rikka.app/download/"
     }
 }

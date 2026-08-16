@@ -1,5 +1,7 @@
 # AION2 KeyMacro
 
+[![Build](https://github.com/punch5545/AION2_KeyMacro/actions/workflows/build.yml/badge.svg)](https://github.com/punch5545/AION2_KeyMacro/actions/workflows/build.yml)
+
 Shizuku 기반 키보드 입력 매크로 앱 (AION2, 안드로이드). **루팅 불필요, uinput/evdev 미사용.**
 모든 입력 출력은 Shizuku(셸 권한)를 통한 `InputManager.injectInputEvent` 로만 나갑니다.
 
@@ -9,24 +11,86 @@ Shizuku 기반 키보드 입력 매크로 앱 (AION2, 안드로이드). **루팅
 터치 좌표 주입·제스처(`dispatchGesture`)는 사용하지 않으므로, 게임 터치와 충돌하는 문제가 원천적으로 없습니다.
 자동 사냥·자동 타겟팅·조건 분기·화면 인식은 **구현되어 있지 않습니다**. 이 앱은 입력 보조 매크로입니다.
 
+## 다운로드
+
+- **앱 APK**: [최신 릴리스](https://github.com/punch5545/AION2_KeyMacro/releases/latest)
+  ([전체 릴리스 목록](https://github.com/punch5545/AION2_KeyMacro/releases))
+- 커밋마다 빌드된 디버그 APK 는 [Actions](https://github.com/punch5545/AION2_KeyMacro/actions/workflows/build.yml)
+  의 각 실행 페이지 하단 `aion2-keymacro-debug` 아티팩트에서 받을 수 있습니다 (로그인 필요).
+
+### Shizuku (필수)
+
+이 앱은 Shizuku 없이는 **전혀 동작하지 않습니다**. 먼저 설치하고 활성화하세요.
+
+| | 링크 |
+|---|---|
+| GitHub 릴리스 (APK 직접 다운로드) | <https://github.com/RikkaApps/Shizuku/releases/latest> |
+| Google Play | <https://play.google.com/store/apps/details?id=moe.shizuku.privileged.api> |
+| 공식 사이트 | <https://shizuku.rikka.app/> |
+| 설정 가이드 (무선 디버깅 활성화 방법) | <https://shizuku.rikka.app/guide/setup/> |
+
+무선 디버깅(개발자 옵션)으로 활성화하는 방식이며, **기기를 재부팅할 때마다 다시 활성화**해야 합니다.
+Shizuku 가 꺼지면 이 앱은 즉시 매크로를 정지하고 눌린 키를 모두 뗍니다.
+
+## 사용 준비
+
+1. **Shizuku** 설치 후 활성화 (위 링크 참고). 재부팅할 때마다 다시 활성화해야 합니다.
+2. 앱에서 **Shizuku 권한 요청** → 허용.
+3. **접근성 설정**에서 `AION2 KeyMacro` 서비스 켜기 (볼륨 키 캡처와 오버레이용).
+4. 대시보드의 **매크로 사용** 스위치 켜기 (1·3이 모두 준비돼야 켜집니다).
+
+긴급 정지: **트리거 반대쪽 볼륨 키를 빠르게 두 번**. 화면이 꺼져도 즉시 정지합니다.
+
 ## 빌드
 
 ```bash
-./gradlew assembleDebug        # APK
+./gradlew assembleDebug        # 디버그 APK
+./gradlew assembleRelease      # 릴리스 APK
 ./gradlew testDebugUnitTest    # 엔진 단위 테스트 (20개)
 ```
 
 Android SDK (compileSdk 35, build-tools 35.0.0) 가 필요하며 `local.properties` 의 `sdk.dir` 로 지정합니다.
 minSdk 26 / targetSdk 35, Kotlin + 클래식 View(XML).
 
-## 사용 준비
+## CI / 릴리스
 
-1. **Shizuku** 설치 후 활성화 (무선 디버깅 또는 PC adb). 재부팅할 때마다 다시 활성화해야 합니다.
-2. 앱에서 **Shizuku 권한 요청** → 허용.
-3. **접근성 설정**에서 `AION2 KeyMacro` 서비스 켜기 (볼륨 키 캡처와 오버레이용).
-4. 대시보드의 **매크로 사용** 스위치 켜기 (1·3이 모두 준비돼야 켜집니다).
+| 워크플로 | 트리거 | 하는 일 |
+|---|---|---|
+| `.github/workflows/build.yml` | 모든 push / PR | 단위 테스트 + 디버그 APK 빌드, 아티팩트 업로드 |
+| `.github/workflows/release.yml` | `v*` 태그 push, 또는 수동 실행 | 릴리스 APK 빌드 후 GitHub 릴리스 생성·첨부 |
 
-긴급 정지: **트리거 반대쪽 볼륨 키를 빠르게 두 번**. 화면이 꺼져도 즉시 정지합니다.
+릴리스 내는 방법:
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+또는 Actions → **Release** → *Run workflow* 에서 태그 이름을 입력해 실행합니다 (태그가 없으면 생성됩니다).
+`versionName` 은 태그에서 `v` 를 뗀 값, `versionCode` 는 워크플로 실행 번호가 들어갑니다.
+
+### 릴리스 서명 (선택, 권장)
+
+저장소 시크릿을 등록하지 않으면 릴리스 APK 는 **디버그 키로 서명**됩니다. 설치는 되지만 디버그 키는
+빌드마다 새로 만들어지므로 **다음 릴리스를 덮어쓰기 설치할 수 없습니다** (기존 앱 삭제 후 재설치 필요).
+
+안정적인 업데이트를 원하면 키스토어를 한 번 만들어 시크릿으로 등록하세요.
+
+```bash
+keytool -genkeypair -v -keystore release.jks -keyalg RSA -keysize 2048 \
+        -validity 10000 -alias aion2keymacro
+base64 -w0 release.jks          # macOS 는 base64 -i release.jks
+```
+
+Settings → Secrets and variables → Actions 에 다음 4개를 등록합니다.
+
+| 시크릿 | 값 |
+|---|---|
+| `KEYSTORE_BASE64` | 위 base64 출력 전체 |
+| `KEYSTORE_PASSWORD` | 키스토어 비밀번호 |
+| `KEY_ALIAS` | `aion2keymacro` |
+| `KEY_PASSWORD` | 키 비밀번호 |
+
+`release.jks` 는 저장소에 커밋하지 마세요. 분실하면 이후 버전을 덮어쓰기 설치할 수 없습니다.
 
 ## 구조
 
