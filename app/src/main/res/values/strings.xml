@@ -1,0 +1,22 @@
+<resources>
+    <string name="app_name">AION2 KeyMacro</string>
+
+    <!-- Shizuku status card -->
+    <string name="shizuku_title">Shizuku 상태</string>
+    <string name="shizuku_not_installed">Shizuku가 설치되어 있지 않습니다. 설치 후 다시 시도하세요.</string>
+    <string name="shizuku_not_running">Shizuku가 실행 중이 아닙니다. 무선 디버깅으로 Shizuku를 활성화하세요.\n(재부팅할 때마다 다시 활성화해야 합니다)</string>
+    <string name="shizuku_permission_required">Shizuku 권한이 필요합니다.</string>
+    <string name="shizuku_ready">Shizuku 연결됨 — 주입 준비 완료</string>
+    <string name="shizuku_request_permission">Shizuku 권한 요청</string>
+    <string name="shizuku_refresh">상태 새로고침</string>
+
+    <!-- M1 smoke test -->
+    <string name="m1_test_title">M1 주입 테스트</string>
+    <string name="m1_test_desc">아래 버튼은 키보드 KEYCODE_1 을 DOWN → UP 한 번 주입합니다.\n\n반드시 AION2 의 키 설정(키 바인딩) 화면을 열어 둔 상태에서 눌러, 게임이 하드웨어 키보드처럼 인식하는지 먼저 확인하세요. 여기서 인식되지 않으면 (게임이 가상 입력을 필터링하는 경우) 루팅 없이는 우회 방법이 없습니다.</string>
+    <string name="m1_test_button">KEYCODE_1 한 번 주입</string>
+    <string name="m1_log_title">로그</string>
+
+    <!-- Constraints -->
+    <string name="constraints_title">제약 사항</string>
+    <string name="constraints_body">1. 주입되는 이벤트는 실제 입력 장치가 아닌 가상 키보드(deviceId = -1)입니다. 게임이 실제 InputDevice 만 신뢰하도록 필터링하면 루팅 없는 우회 방법은 없습니다.\n2. Shizuku 가 꺼져 있거나 권한이 없거나 재부팅 후 재활성화하지 않으면 동작하지 않습니다.\n3. injectInputEvent 는 숨김 API 이며 안드로이드 버전마다 시그니처가 다릅니다. 실기기 확인이 필요합니다.\n4. 볼륨 키 가로채기가 One UI 미디어 볼륨 패널보다 먼저 동작하는지 실기기 확인이 필요합니다.\n5. 이 앱은 입력 보조 매크로입니다. 사용에 대한 책임은 사용자에게 있습니다.</string>
+</resources>
