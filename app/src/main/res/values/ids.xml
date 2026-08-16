@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Key for stashing a TextWatcher on an EditText so a rebind can detach it before rebinding. -->
+    <item name="tag_text_watcher" type="id" />
+</resources>

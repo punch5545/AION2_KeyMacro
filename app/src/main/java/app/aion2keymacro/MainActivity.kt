@@ -10,7 +10,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
-import android.widget.SeekBar
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
@@ -302,16 +301,6 @@ class MainActivity : AppCompatActivity() {
 
         binding.stepList.layoutManager = LinearLayoutManager(this)
 
-        binding.seekLoopGap.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(sb: SeekBar?, value: Int, fromUser: Boolean) {
-                binding.labelLoopGap.text =
-                    getString(R.string.editor_loop_gap) + "  ${value * LOOP_GAP_STEP_MS}ms"
-            }
-
-            override fun onStartTrackingTouch(sb: SeekBar?) = Unit
-            override fun onStopTrackingTouch(sb: SeekBar?) = Unit
-        })
-
         // The volume-key picker is meaningless for a floating-button trigger.
         binding.spTriggerType.onItemSelectedListener =
             object : AdapterView.OnItemSelectedListener {
@@ -354,9 +343,13 @@ class MainActivity : AppCompatActivity() {
             if (macro.injectSource == InputDevice.SOURCE_GAMEPAD) 1 else 0,
             false,
         )
-        binding.seekLoopGap.progress = (macro.loopGapMsClamped() / LOOP_GAP_STEP_MS).toInt()
-        binding.labelLoopGap.text =
-            getString(R.string.editor_loop_gap) + "  ${macro.loopGapMsClamped()}ms"
+        // Same typed-field treatment as the per-step timings; clamped on focus loss.
+        StepAdapter.bindNumberField(
+            field = binding.editLoopGap,
+            value = macro.loopGapMs,
+            clamp = { it.coerceIn(0, Macro.LOOP_GAP_MS_MAX) },
+            onChange = { /* read back from the field in collectMacro() */ },
+        )
 
         val adapter = StepAdapter(editingSteps) { /* edits are collected on save */ }
         stepAdapter = adapter
@@ -394,13 +387,21 @@ class MainActivity : AppCompatActivity() {
     /** Reads the editor fields back into a [Macro]. Returns null (and warns) if it has no steps. */
     private fun collectMacro(): Macro? {
         val base = editingMacro ?: return null
+        // A field that still has focus never ran its focus-loss clamp; drop focus so what the user
+        // sees matches what gets stored.
+        currentFocus?.clearFocus()
         if (editingSteps.isEmpty()) {
             toast(getString(R.string.editor_empty_steps))
             return null
         }
         return base.copy(
             name = binding.editName.text.toString().ifBlank { getString(R.string.macro_new_name) },
-            steps = editingSteps.toList(),
+            // Normalized here rather than trusting the fields: timings are typed freely and only
+            // clamped on focus loss, so a value committed straight from the keyboard can be
+            // out of range.
+            steps = editingSteps.map {
+                it.copy(holdMs = it.holdMsClamped(), delayMs = it.delayMsClamped())
+            },
             loopMode = LoopMode.entries[binding.spLoopMode.selectedItemPosition],
             triggerType = TriggerType.entries[binding.spTriggerType.selectedItemPosition],
             triggerKeyCode = if (binding.spTriggerKey.selectedItemPosition == 1) {
@@ -408,7 +409,8 @@ class MainActivity : AppCompatActivity() {
             } else {
                 KeyEvent.KEYCODE_VOLUME_DOWN
             },
-            loopGapMs = binding.seekLoopGap.progress * LOOP_GAP_STEP_MS,
+            loopGapMs = (binding.editLoopGap.text.toString().toLongOrNull() ?: 0L)
+                .coerceIn(0, Macro.LOOP_GAP_MS_MAX),
             injectSource = if (binding.spInjectSource.selectedItemPosition == 1) {
                 InputDevice.SOURCE_GAMEPAD
             } else {
@@ -463,9 +465,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private companion object {
-        /** SeekBar granularity for the loop gap: 0..2000ms in 10ms notches. */
-        const val LOOP_GAP_STEP_MS = 10L
-
         const val SHIZUKU_DOWNLOAD_URL = "https://shizuku.rikka.app/download/"
     }
 }

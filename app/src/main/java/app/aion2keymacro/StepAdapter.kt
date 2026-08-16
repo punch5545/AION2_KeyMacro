@@ -1,13 +1,15 @@
 package app.aion2keymacro
 
 import android.annotation.SuppressLint
+import android.text.Editable
+import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.widget.AdapterView
 import android.widget.ArrayAdapter
-import android.widget.SeekBar
+import android.widget.EditText
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import app.aion2keymacro.data.Keymap
@@ -19,8 +21,11 @@ import app.aion2keymacro.databinding.ItemStepBinding
  * Editable step list for the macro editor.
  *
  * Every input inside a row is bound with its listener detached first, because RecyclerView reuses
- * views: a plain `setSelection`/`setProgress` on a recycled row would otherwise fire a change
- * callback and write the previous row's value into the new step.
+ * views: a plain `setSelection`/`setText` on a recycled row would otherwise fire a change callback
+ * and write the previous row's value into the new step.
+ *
+ * Timings are typed rather than dragged. A slider cannot reliably hit a specific millisecond value,
+ * and these are exactly the numbers a user nudges by 10ms at a time while tuning a skill cycle.
  */
 class StepAdapter(
     private val steps: MutableList<MacroStep>,
@@ -81,27 +86,19 @@ class StepAdapter(
         val showKey = step.type != StepType.DELAY
         val showHold = step.type == StepType.KEY_PRESS
         binding.spStepKey.visibility = if (showKey) View.VISIBLE else View.INVISIBLE
-        binding.holdRow.visibility = if (showHold) View.VISIBLE else View.GONE
+        binding.holdGroup.visibility = if (showHold) View.VISIBLE else View.GONE
 
-        binding.labelHold.text = holder.itemView.context.getString(
-            R.string.editor_step_hold,
-        ) + "  ${step.holdMsClamped()}ms"
-        bindSeekBar(binding.seekHold, (step.holdMsClamped() - MacroStep.HOLD_MS_MIN).toInt()) { progress ->
-            val holdMs = MacroStep.HOLD_MS_MIN + progress
-            binding.labelHold.text =
-                holder.itemView.context.getString(R.string.editor_step_hold) + "  ${holdMs}ms"
-            update(holder) { it.copy(holdMs = holdMs) }
-        }
+        bindNumberField(
+            field = binding.editHold,
+            value = step.holdMs,
+            clamp = { it.coerceIn(MacroStep.HOLD_MS_MIN, MacroStep.HOLD_MS_MAX) },
+        ) { holdMs -> update(holder) { it.copy(holdMs = holdMs) } }
 
-        binding.labelDelay.text = holder.itemView.context.getString(
-            R.string.editor_step_delay,
-        ) + "  ${step.delayMsClamped()}ms"
-        bindSeekBar(binding.seekDelay, (step.delayMsClamped() / DELAY_STEP_MS).toInt()) { progress ->
-            val delayMs = progress * DELAY_STEP_MS
-            binding.labelDelay.text =
-                holder.itemView.context.getString(R.string.editor_step_delay) + "  ${delayMs}ms"
-            update(holder) { it.copy(delayMs = delayMs) }
-        }
+        bindNumberField(
+            field = binding.editDelay,
+            value = step.delayMs,
+            clamp = { it.coerceIn(0, MacroStep.DELAY_MS_MAX) },
+        ) { delayMs -> update(holder) { it.copy(delayMs = delayMs) } }
 
         binding.btnDeleteStep.setOnClickListener {
             val index = holder.bindingAdapterPosition
@@ -164,22 +161,53 @@ class StepAdapter(
         }
     }
 
-    private fun bindSeekBar(seekBar: SeekBar, progress: Int, onChange: (Int) -> Unit) {
-        seekBar.setOnSeekBarChangeListener(null)
-        seekBar.progress = progress
-        seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-            override fun onProgressChanged(sb: SeekBar?, value: Int, fromUser: Boolean) {
-                if (fromUser) onChange(value)
-            }
-
-            override fun onStartTrackingTouch(sb: SeekBar?) = Unit
-            override fun onStopTrackingTouch(sb: SeekBar?) = Unit
-        })
-    }
-
     companion object {
-        /** SeekBar granularity for delays: 0..5000ms in 10ms notches. */
-        const val DELAY_STEP_MS = 10L
+
+        /**
+         * Binds a millisecond field.
+         *
+         * Three things this has to get right:
+         * - **Rebind safety.** The previous watcher is detached first (it is stashed on the view via
+         *   a tag), so a recycled row never writes the old step's value into the new one.
+         * - **Cursor safety.** The text is only rewritten when the field is not focused. Calling
+         *   `setText` under the user's cursor would jump the caret to the end mid-typing.
+         * - **Clamping late.** [clamp] runs on focus loss, not per keystroke. Clamping while typing
+         *   makes low values impossible to enter — typing "5" toward "50" would snap to the 10ms
+         *   minimum and eat the next digit. The raw value is safe to hold in the model because the
+         *   engine clamps again at run time.
+         */
+        fun bindNumberField(
+            field: EditText,
+            value: Long,
+            clamp: (Long) -> Long,
+            onChange: (Long) -> Unit,
+        ) {
+            (field.getTag(R.id.tag_text_watcher) as? TextWatcher)?.let {
+                field.removeTextChangedListener(it)
+            }
+            if (!field.hasFocus()) field.setText(value.toString())
+
+            val watcher = object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) = Unit
+
+                override fun afterTextChanged(s: Editable?) {
+                    // An empty field is a transient state while editing; treat it as 0 and leave
+                    // the text alone so the user can keep typing.
+                    onChange(s?.toString()?.toLongOrNull() ?: 0L)
+                }
+            }
+            field.addTextChangedListener(watcher)
+            field.setTag(R.id.tag_text_watcher, watcher)
+
+            field.setOnFocusChangeListener { v, hasFocus ->
+                if (hasFocus) return@setOnFocusChangeListener
+                val edit = v as EditText
+                val clamped = clamp(edit.text.toString().toLongOrNull() ?: 0L)
+                if (edit.text.toString() != clamped.toString()) edit.setText(clamped.toString())
+                onChange(clamped)
+            }
+        }
 
         /** Wires drag-to-reorder onto [recyclerView] and returns the helper driving it. */
         fun attachDragReorder(recyclerView: RecyclerView, adapter: StepAdapter): ItemTouchHelper {

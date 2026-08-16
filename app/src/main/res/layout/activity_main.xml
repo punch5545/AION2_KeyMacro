@@ -244,11 +244,15 @@
                     style="@style/FieldLabel"
                     android:text="@string/editor_loop_gap" />
 
-                <SeekBar
-                    android:id="@+id/seekLoopGap"
+                <EditText
+                    android:id="@+id/editLoopGap"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:max="200" />
+                    android:hint="@string/editor_loop_gap_hint"
+                    android:imeOptions="actionDone"
+                    android:importantForAutofill="no"
+                    android:inputType="number"
+                    android:maxLength="5" />
 
                 <TextView
                     style="@style/SectionHeader"
@@ -258,6 +262,12 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/editor_drag_hint"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/editor_timing_tip"
                     android:textSize="12sp" />
 
                 <androidx.recyclerview.widget.RecyclerView

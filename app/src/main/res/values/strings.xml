@@ -47,7 +47,11 @@
     <string name="editor_trigger_type">트리거</string>
     <string name="editor_trigger_key">볼륨 키</string>
     <string name="editor_inject_source">주입 소스</string>
-    <string name="editor_loop_gap">반복 간격</string>
+    <string name="editor_loop_gap">반복 간격 (ms, 0~2000)</string>
+    <string name="editor_hold_hint">10~500</string>
+    <string name="editor_delay_hint">0~5000</string>
+    <string name="editor_loop_gap_hint">0</string>
+    <string name="editor_timing_tip">누름/대기 시간은 직접 입력합니다. 범위를 벗어난 값은 입력란에서 포커스를 벗어날 때 자동으로 보정됩니다.</string>
     <string name="editor_steps">단계</string>
     <string name="editor_add_step">단계 추가</string>
     <string name="editor_save">저장</string>
@@ -56,8 +60,8 @@
     <string name="editor_empty_steps">단계를 하나 이상 추가하세요.</string>
     <string name="editor_saved">저장했습니다.</string>
     <string name="editor_tip">팁: AION2 는 캐릭터마다 스킬 시전 속도가 다릅니다. 누름 시간(holdMs)과 대기 시간(delayMs)은 캐릭터에 맞춰 직접 조정해야 합니다. 대기가 너무 짧으면 스킬이 씹히고, 너무 길면 사이클이 늘어집니다.</string>
-    <string name="editor_step_hold">누름 시간</string>
-    <string name="editor_step_delay">이후 대기</string>
+    <string name="editor_step_hold">누름(ms)</string>
+    <string name="editor_step_delay">대기(ms)</string>
     <string name="editor_drag_hint">≡ 를 끌어 순서를 바꿉니다.</string>
 
     <!-- Constraints -->
