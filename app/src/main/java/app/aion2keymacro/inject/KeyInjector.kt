@@ -31,4 +31,8 @@ interface KeyInjector {
         source: Int,
         downTime: Long,
     ): Boolean
+
+    /** Human-readable reason the last injection failed, surfaced by the engine and the UI. */
+    val lastError: String?
+        get() = null
 }

@@ -86,7 +86,7 @@ object ShizukuInjector : KeyInjector {
 
     /** Human-readable reason the last [prepare] or [injectKey] failed; shown in the UI. */
     @Volatile
-    var lastError: String? = null
+    override var lastError: String? = null
         private set
 
     /** Describes what, if anything, is blocking injection right now. */
