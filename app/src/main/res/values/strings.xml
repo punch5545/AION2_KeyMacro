@@ -2,21 +2,97 @@
     <string name="app_name">AION2 KeyMacro</string>
 
     <!-- Shizuku status card -->
-    <string name="shizuku_title">Shizuku 상태</string>
+    <string name="shizuku_title">1. Shizuku 상태</string>
     <string name="shizuku_not_installed">Shizuku가 설치되어 있지 않습니다. 설치 후 다시 시도하세요.</string>
     <string name="shizuku_not_running">Shizuku가 실행 중이 아닙니다. 무선 디버깅으로 Shizuku를 활성화하세요.\n(재부팅할 때마다 다시 활성화해야 합니다)</string>
     <string name="shizuku_permission_required">Shizuku 권한이 필요합니다.</string>
     <string name="shizuku_ready">Shizuku 연결됨 — 주입 준비 완료</string>
-    <string name="shizuku_request_permission">Shizuku 권한 요청</string>
+    <string name="shizuku_request_permission">권한 요청</string>
     <string name="shizuku_refresh">상태 새로고침</string>
+    <string name="shizuku_install">설치 방법 열기</string>
 
-    <!-- M1 smoke test -->
-    <string name="m1_test_title">M1 주입 테스트</string>
-    <string name="m1_test_desc">아래 버튼은 키보드 KEYCODE_1 을 DOWN → UP 한 번 주입합니다.\n\n반드시 AION2 의 키 설정(키 바인딩) 화면을 열어 둔 상태에서 눌러, 게임이 하드웨어 키보드처럼 인식하는지 먼저 확인하세요. 여기서 인식되지 않으면 (게임이 가상 입력을 필터링하는 경우) 루팅 없이는 우회 방법이 없습니다.</string>
-    <string name="m1_test_button">KEYCODE_1 한 번 주입</string>
-    <string name="m1_log_title">로그</string>
+    <!-- Accessibility card -->
+    <string name="accessibility_title">2. 접근성 서비스</string>
+    <string name="accessibility_desc">볼륨 키를 가로채 매크로 트리거로 사용하고, 플로팅 버튼을 표시합니다. 터치나 제스처는 주입하지 않습니다.</string>
+    <string name="accessibility_on">접근성 서비스 켜짐 — 볼륨 키 트리거 사용 가능</string>
+    <string name="accessibility_off">접근성 서비스가 꺼져 있습니다. 설정에서 켜 주세요.</string>
+    <string name="accessibility_open_settings">접근성 설정 열기</string>
+
+    <!-- Global enable -->
+    <string name="enable_title">3. 매크로 전체 사용</string>
+    <string name="enable_switch">매크로 사용</string>
+    <string name="enable_blocked">Shizuku와 접근성 서비스가 모두 준비되어야 켤 수 있습니다.</string>
+    <string name="enable_hint">켜져 있는 동안에만 볼륨 키가 매크로 트리거로 동작합니다. 긴급 정지: 반대쪽 볼륨 키를 빠르게 두 번 누르세요.</string>
+
+    <!-- Macro list -->
+    <string name="macro_list_title">4. 매크로</string>
+    <string name="macro_add">매크로 추가</string>
+    <string name="macro_edit">편집</string>
+    <string name="macro_delete">삭제</string>
+    <string name="macro_active">사용 중</string>
+    <string name="macro_delete_confirm">이 매크로를 삭제할까요?</string>
+    <string name="macro_new_name">새 매크로</string>
+
+    <!-- Test -->
+    <string name="test_title">5. 동작 테스트</string>
+    <string name="test_run_active">현재 매크로 1회 실행</string>
+    <string name="test_inject_single">KEYCODE_1 한 번 주입 (M1 확인용)</string>
+    <string name="test_desc">AION2 의 키 설정(키 바인딩) 화면을 열어 둔 상태에서 눌러, 게임이 하드웨어 키보드처럼 인식하는지 확인하세요. 여기서 인식되지 않으면 게임이 가상 입력을 필터링하는 것이며, 루팅 없이는 우회 방법이 없습니다.</string>
+    <string name="log_title">로그</string>
+
+    <!-- Editor -->
+    <string name="editor_title">매크로 편집</string>
+    <string name="editor_name">이름</string>
+    <string name="editor_loop_mode">반복 모드</string>
+    <string name="editor_trigger_type">트리거</string>
+    <string name="editor_trigger_key">볼륨 키</string>
+    <string name="editor_inject_source">주입 소스</string>
+    <string name="editor_loop_gap">반복 간격</string>
+    <string name="editor_steps">단계</string>
+    <string name="editor_add_step">단계 추가</string>
+    <string name="editor_save">저장</string>
+    <string name="editor_cancel">취소</string>
+    <string name="editor_test">1회 테스트</string>
+    <string name="editor_empty_steps">단계를 하나 이상 추가하세요.</string>
+    <string name="editor_saved">저장했습니다.</string>
+    <string name="editor_tip">팁: AION2 는 캐릭터마다 스킬 시전 속도가 다릅니다. 누름 시간(holdMs)과 대기 시간(delayMs)은 캐릭터에 맞춰 직접 조정해야 합니다. 대기가 너무 짧으면 스킬이 씹히고, 너무 길면 사이클이 늘어집니다.</string>
+    <string name="editor_step_hold">누름 시간</string>
+    <string name="editor_step_delay">이후 대기</string>
+    <string name="editor_drag_hint">≡ 를 끌어 순서를 바꿉니다.</string>
 
     <!-- Constraints -->
     <string name="constraints_title">제약 사항</string>
-    <string name="constraints_body">1. 주입되는 이벤트는 실제 입력 장치가 아닌 가상 키보드(deviceId = -1)입니다. 게임이 실제 InputDevice 만 신뢰하도록 필터링하면 루팅 없는 우회 방법은 없습니다.\n2. Shizuku 가 꺼져 있거나 권한이 없거나 재부팅 후 재활성화하지 않으면 동작하지 않습니다.\n3. injectInputEvent 는 숨김 API 이며 안드로이드 버전마다 시그니처가 다릅니다. 실기기 확인이 필요합니다.\n4. 볼륨 키 가로채기가 One UI 미디어 볼륨 패널보다 먼저 동작하는지 실기기 확인이 필요합니다.\n5. 이 앱은 입력 보조 매크로입니다. 사용에 대한 책임은 사용자에게 있습니다.</string>
+    <string name="constraints_body">1. 주입되는 이벤트는 실제 입력 장치가 아닌 가상 키보드(deviceId = -1)입니다. 게임이 실제 InputDevice 만 신뢰하도록 필터링하면 루팅 없는 우회 방법은 없습니다.\n2. Shizuku 가 꺼져 있거나 권한이 없거나 재부팅 후 재활성화하지 않으면 동작하지 않습니다. 연결이 끊기면 즉시 정지하고 눌린 키를 모두 뗍니다.\n3. injectInputEvent 는 숨김 API 이며 안드로이드 버전마다 시그니처가 다릅니다. 실기기 확인이 필요합니다.\n4. 볼륨 키 가로채기가 One UI 미디어 볼륨 패널보다 먼저 동작하는지 실기기 확인이 필요합니다.\n5. 이 앱은 입력 보조 매크로입니다. 자동 사냥/자동 타겟팅 기능은 구현되어 있지 않으며, 사용에 대한 책임은 사용자에게 있습니다.</string>
+
+    <!-- Floating trigger -->
+    <string name="floating_button_label">매크로</string>
+    <string name="floating_drag_label">≡</string>
+
+    <string-array name="loop_mode_labels">
+        <item>1회 (ONCE)</item>
+        <item>누르는 동안 반복 (WHILE_HELD)</item>
+        <item>토글 (TOGGLE)</item>
+    </string-array>
+
+    <string-array name="trigger_type_labels">
+        <item>볼륨 키</item>
+        <item>플로팅 버튼</item>
+    </string-array>
+
+    <string-array name="trigger_key_labels">
+        <item>볼륨 하 (아래)</item>
+        <item>볼륨 상 (위)</item>
+    </string-array>
+
+    <string-array name="inject_source_labels">
+        <item>키보드 (SOURCE_KEYBOARD)</item>
+        <item>게임패드 (SOURCE_GAMEPAD)</item>
+    </string-array>
+
+    <string-array name="step_type_labels">
+        <item>키 누름 (Down→Up)</item>
+        <item>키 누르기 (Down)</item>
+        <item>키 떼기 (Up)</item>
+        <item>대기 (Delay)</item>
+    </string-array>
 </resources>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="8dp"
+    android:background="?android:attr/colorBackground"
+    android:orientation="vertical"
+    android:paddingVertical="4dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <!-- Drag handle, deliberately separate from the row body so dragging never fights the
+             spinners and sliders inside it. -->
+        <TextView
+            android:id="@+id/dragHandle"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:gravity="center"
+            android:text="@string/floating_drag_label"
+            android:textSize="20sp" />
+
+        <TextView
+            android:id="@+id/stepIndex"
+            android:layout_width="24dp"
+            android:layout_height="wrap_content"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <Spinner
+            android:id="@+id/spStepType"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+
+        <Spinner
+            android:id="@+id/spStepKey"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1" />
+
+        <Button
+            android:id="@+id/btnDeleteStep"
+            style="?android:attr/buttonBarButtonStyle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:minWidth="40dp"
+            android:text="✕" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/holdRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="40dp"
+        android:paddingEnd="0dp">
+
+        <TextView
+            android:id="@+id/labelHold"
+            android:layout_width="120dp"
+            android:layout_height="wrap_content"
+            android:textSize="12sp" />
+
+        <SeekBar
+            android:id="@+id/seekHold"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:max="490" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/delayRow"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="40dp"
+        android:paddingEnd="0dp">
+
+        <TextView
+            android:id="@+id/labelDelay"
+            android:layout_width="120dp"
+            android:layout_height="wrap_content"
+            android:textSize="12sp" />
+
+        <SeekBar
+            android:id="@+id/seekDelay"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:max="500" />
+    </LinearLayout>
+</LinearLayout>
